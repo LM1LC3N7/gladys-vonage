@@ -76,3 +76,7 @@
 - Delivery receipts (needs an inbound webhook, Gladys Plus).
 - A `communication` channel once the core lets a channel refuse the system
   messages.
+
+## Next patch
+
+- Review r1 minors (`_lots/lot27/reviews/vonage-r1.md`): `message-count` 3 with a single listed and refused part gives "not sent" (`src/http.js:223-243`), should be "may have left"; a 429/5xx from `/account/get-balance` sets the send pause (`src/app.js:748`, same as clicksend); the pause reason is taken from the first part only; add statuses 1 and 6 (billing not documented) to "To confirm".
