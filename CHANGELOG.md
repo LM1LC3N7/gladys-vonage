@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 
 - The scene action "Send an SMS (Vonage)": a text to some or all of the
@@ -33,3 +35,6 @@ the notes of the version's GitHub Release.
 - Numbers masked in the logs; the API key and secret never logged nor kept in
   `/data`.
 - `THIRD_PARTY_NOTICES.md`, shipped in the image with `LICENSE`.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-vonage/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-vonage/releases/tag/v0.1.1
