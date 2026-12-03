@@ -1,61 +1,163 @@
-# Demo Devices Template
+# Vonage SMS for Gladys Assistant
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+**Unofficial**, not affiliated with Vonage. Never tested with a real Vonage account: the API format comes
+from the public documentation of the Vonage SMS API (ex-Nexmo) and of its Account API (read on
+3 December 2026); the tests run against a fake server built from it.
 
-## What you get
+This integration sends SMS from your Gladys scenes through your own [Vonage](https://www.vonage.com/)
+account (the SMS API, `https://rest.nexmo.com/sms/json`). Each SMS is paid from your Vonage credit.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+- **Send only**: nothing is received, no reply is read, no delivery report is followed.
+- An SMS leaves only from the **scene action** "Send an SMS (Vonage)" or a click on the "Send a test
+  SMS" button. Nothing at start, on a reconnection, nor when you save the configuration.
+- SMS go **only to the allowed numbers** typed in the configuration.
+
+## Before you start
+
+1. Create an account on [vonage.com](https://www.vonage.com/) (Communications APIs) and add credit. A
+   demo account (free credit) sends only to the test numbers you registered in it (status 29
+   otherwise).
+2. At the top of the [API Dashboard](https://dashboard.nexmo.com/): copy the **API key** and the **API
+   secret**.
+3. In Gladys, install the integration, type the key, the secret and the allowed numbers, save.
+4. Click **Check the account**: Vonage says whether it accepts the key and the secret and gives the
+   balance (in euros). This button sends no SMS.
+5. If you like, click **Send a test SMS** (one paid SMS, counted in the cap) to the first allowed number
+   or to another allowed number.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+| Setting                   | Role                                                                                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Vonage API key            | The key of the API Dashboard (8 characters).                                                                                        |
+| Vonage API secret         | Kept by Gladys in its database, never shown again, sent only to Vonage (`Authorization` header of `https://rest.nexmo.com`, Basic). |
+| Allowed numbers           | Required. The only numbers SMS may go to, international format, separated by commas, 10 at most.                                    |
+| Sender                    | Optional: a name (1 to 11 letters, digits or spaces, at least one letter) or a Vonage number of your account. Empty: "Gladys".      |
+| Maximum SMS per 24 hours  | Safety cap, 1 to 200 (20 by default). See below.                                                                                    |
+| Maximum parts per message | 1 to 10 (3 by default): beyond, the text is cut and ends with "...".                                                                |
+| Accents                   | "Keep them" (default) or "Simplify" (see below).                                                                                    |
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+### Sender
 
-## Actions
+Vonage requires a sender. Some countries refuse a name and need a Vonage number (United States, Canada
+among others); others replace it. When Vonage refuses the sender (status 15), the status says so: type
+a Vonage number of your account, in the international format.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+### Numbers accepted
 
-## Scenes
+Only the international format: `+` or `00`, then the country code and the number (8 to 15 digits), for
+example `+33 6 12 34 56 78`, `0044 7700 900123`. A national number (`06 12 34 56 78`) is refused: the
+module serves every country and cannot guess which one. Spaces, dots, dashes and brackets are ignored.
+Vonage receives the number as digits only (`33612345678`).
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+A number is never written whole in the logs nor in the messages: only the first 3 and the last 2 digits
+show (`+336******78`).
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## The scene action
 
-## Dashboard
+"Send an SMS (Vonage)" has two fields:
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+- **Text** (required): Gladys replaces the scene variables in it.
+- **Numbers** (optional): some of the allowed numbers, separated by commas; empty, all of them. A number
+  outside the list, or a value that is not text (a list, a number), refuses the whole action (nothing
+  is sent).
 
-## Troubleshooting
+Outputs, for the following actions of the scene:
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- `sent`: SMS accepted by Vonage;
+- `not_sent`: recipients not reached (refused, not tried, or without confirmation);
+- `message_ids`: Vonage ids of the accepted SMS (the id of the first part), separated by commas;
+- `truncated`: true when the text was cut.
+
+When nothing is accepted, the action fails with the reason in the scene log ("Nothing sent: the cap of
+SMS per 24 hours is reached", …); the scene goes on. Recipients are served one after the other, one
+request each: a number refused by Vonage (status 6, 7, 29, 33, or a refused parameter) does not stop
+the next one; refused credentials, used-up credit, a refused sender, a barred account, a message too
+long, a pause, a failure or a timeout stop the next ones.
+
+Gladys gives an action one minute, its own wait for the connection included; the module takes 40
+seconds of it. A request lasts 10 seconds at most; a recipient with less than 16.5 seconds left (the
+request and the two `/data` writes around it) is not tried.
+
+## How an answer of Vonage is read
+
+The SMS API answers HTTP 200 to almost every request, with a `status` for each part of the message:
+
+- every part `0`: **accepted**;
+- every part with a status the Vonage documentation lists as a refusal (1 to 4, 6 to 12, 14, 15, 22,
+  23, 29, 32, 33): **not sent**, the slot of the cap is given back;
+- anything else: status 5 ("Internal Error"), a status the documentation does not list, some parts
+  accepted and others not, an answer that does not read: **may have left**.
+
+At the HTTP level: a 401 and a 429 are "not sent", a redirect too; a 5xx and any other 4xx (none is
+documented for the SMS API) are "may have left".
+
+## The safeguards
+
+- **Allowed numbers only**: a number outside the list is refused before any request. The list is read
+  again just before each request: a number removed while its SMS waits is not sent.
+- **Daily cap** (rolling 24 hours): a send that would bring the SMS billed over the last 24 hours above
+  the setting is refused (a 2-part text counts 2, each recipient counts). The number of parts is the one
+  the module computes; when Vonage lists more parts in its answer, the count is raised afterwards. An
+  SMS is counted and written to `/data` before its request leaves; it is given back only when Vonage
+  surely did not take it (see above, or server not found, connection refused). A restart therefore
+  does not reset the count. At start, a send waits for `/data` to be read (3 seconds at most); a
+  damaged entry of `/data` counts as an SMS sent at that moment. When `/data` is unreadable, too slow,
+  or cannot be written (the status says so in each case), a spare budget counted in memory applies: 2
+  SMS per 24 hours at most; past it, nothing leaves until `/data` reads and writes again. A restart in
+  that state starts this spare budget again. A `/data` that does not exist yet (first start) gives the
+  normal cap.
+- **Never tried again** when an SMS may have left: a second try could be a second paid SMS. The result
+  says "sent without confirmation".
+- **One request at a time** to Vonage; at most 20 jobs wait for their turn, more are refused.
+- **Pause**: after a 429 or a status 1 ("Throttled"), the time Vonage gives (`Retry-After`) or 60 s,
+  between 60 s and 6 h; after a 5xx error, 60 s, doubled on each new error, 6 h at most. Nothing is
+  sent during the pause, buttons included; it is kept in `/data`.
+- **Credentials refused for sending** (401, or status 4 "Invalid Credentials", on sending an SMS): no
+  scene uses them any more. Two short fingerprints (8 bits each, salted) are kept in `/data`, never
+  the key nor the secret. The refusal is lifted by changing the key or the secret (credentials changed
+  while the integration runs are always tried; changed while it is stopped, they match both
+  fingerprints by chance once in 65,536), or by a success of either button (the test button does try
+  them). A 401 of the
+  "Check the account" button (Account API) does not block sending: only a send decides.
+- **Used-up credit** (status 9), **sender refused** (status 15), **account barred or not enabled**
+  (status 8 or 11): the status says so; the next send is tried all the same (Vonage decides).
+
+## Text, accents and cost
+
+An SMS holds 160 characters of the SMS alphabet (GSM 7-bit), or 153 per part beyond. This alphabet has
+é, è, à, ù, ì, ò, Ç but **not** ê, â, î, ô, û, ë, ï, ç, œ, ’, « », nor emojis: one of them turns the
+whole text into Unicode (`type=unicode`), 70 characters per SMS (67 per part). The characters
+€ [ ] { } ^ ~ | \ count twice.
+
+"Simplify" replaces ê with e, ç with c, œ with oe, ’ with ', « » with ", – with -, … with ..., the
+no-break space with a space. An emoji stays as it is.
+
+Control and invisible characters are removed, line breaks are kept.
+
+## Status
+
+The status of the integration tells: ready (with the cap), key, secret or allowed numbers missing or
+unreadable, invalid sender, credentials refused, pause in progress and its end time (UTC), used-up
+credit, sender refused, account barred or not enabled at the last send, configuration not read yet
+(new try after 5 s, 10 s, 30 s, 1 min, then every 5 min), `/data` unreadable or too slow, `/data` not
+written.
+
+## Data
+
+- Sent to Vonage: the key and the secret (header), the number, the text, the sender, the type (`text`
+  or `unicode`) and `client-ref=gladys`.
+- Kept in `/data/vonage-state.json`: the time and the number of parts of the SMS of the last 24 hours,
+  the pause in progress, the salt and the two 8-bit fingerprints of refused credentials. No key, no
+  secret, no number, no text.
+- Logs: masked numbers, the number of parts, the number of a Vonage status; never the text, the free
+  text of an answer, the key nor the secret.
+
+## Limits
+
+- This is not a Gladys messaging channel: the Gladys "Send a message" action does not go through
+  Vonage. On purpose: a channel would also get the Gladys system messages, as many paid SMS sent
+  without a scene action.
+- Delivery reports are not followed: "accepted" means Vonage took the SMS, not that it arrived.
+- The newer Vonage Messages API (applications, JWT) is not used: the SMS API needs only the key and the
+  secret.

@@ -12,53 +12,24 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- A working example of scene triggers, scene actions and dashboard widgets
-  (Gladys 5.1.0 or later).
-- `CHANGELOG.md`, rolled by the Release workflow.
-- A GitHub Release for every version, with its changelog section as notes: the
-  Gladys Supervision page links each version to the repository's releases.
-- CI runs the tests on Node 22 and 24, and builds the Docker image.
-- Dependabot keeps the npm dependencies and the GitHub Actions up to date.
-- `SECURITY.md` (how to report a vulnerability) and `CLAUDE.md` (project rules
-  for contributors and coding assistants).
-- Manifest tests: `version` matches `package.json`, `docker_image` is tagged
-  with it, descriptions hold 10 to 100 characters, placeholders are
-  multi-language objects.
-- The latitude and longitude fields show an example value as placeholder.
-
-### Changed
-
-- Node.js 22 or later is required (Node 20 is end-of-life).
-- Integration SDK 0.16.1. The tests now run against the fake Gladys of the
-  SDK, which refuses the payloads Gladys refuses, including a device feature
-  missing `name`, `min`, `max`, `read_only` or `has_feedback`. A device
-  published with a `poll_frequency` is now polled without `should_poll: true`
-  on a recent core (an explicit `should_poll: false` opts out); the template
-  keeps the field explicit for the older cores.
-- The refresh interval is one minute minimum, the fastest Gladys polls a
-  device. The plug's power is only sent when it changes, and every 30
-  minutes otherwise.
-
-### Fixed
-
-- The switch, the light, the plug, the motion sensor and the camera could not
-  be added from the Discovery tab: their on/off, motion and image features had
-  no `min`/`max`, which Gladys requires (HTTP 422 "t_device_feature.min cannot
-  be null"). A test now checks that every feature carries the columns Gladys
-  needs to create it.
-- Gladys refused the devices of the Discovery tab: the weather station and
-  the plug declared their poll frequency in seconds instead of one of the
-  values Gladys accepts, and were never polled. They now poll every minute,
-  and the readings follow the refresh interval of the configuration.
-
-- The release commit no longer fails `npm run format:check`: the Release
-  workflow updates the manifest `version` and `docker_image` in place instead
-  of re-printing the whole file with `jq`.
-- The integration can write to `/data`: the image creates the directory owned
-  by the `node` user, a new Docker volume was owned by root.
-- A sub-container running the integration's own image follows it to the new
-  tag at each release, as well as in the manifest of the build summary: it kept
-  the previous tag, which may not exist on the registry. Sub-containers on a
-  third-party image (a broker, a database...) keep theirs.
-
-[Unreleased]: https://github.com/GladysAssistant/integration-template-js/commits/main
+- The scene action "Send an SMS (Vonage)": a text to some or all of the
+  allowed numbers, through the Vonage SMS API (ex-Nexmo); outputs `sent`,
+  `not_sent`, `message_ids` and `truncated`.
+- The buttons "Check the account" (balance, no SMS sent) and "Send a test SMS".
+- Allowed numbers (international format, 10 at most): no SMS goes anywhere
+  else; the list is read again before each request.
+- A cap per rolling 24 hours of billed SMS (1 to 200, 20 by default), kept in
+  `/data` across a restart, with a spare budget of 2 SMS per 24 hours while
+  `/data` cannot keep the count; a maximum number of parts per message (1 to
+  10, the text cut beyond); GSM 7-bit or Unicode chosen per text, accents kept
+  or simplified.
+- The per-part `status` of the SMS API read strictly: only the statuses the
+  Vonage documentation lists as refusals give the slot back; status 5, an
+  unknown status, a partial answer, a 5xx or an undocumented 4xx "may have
+  left" and are never sent again.
+- One request at a time; a pause after a 429 or a status 1 (Retry-After, 60 s
+  to 6 h) or a 5xx (60 s, doubled, 6 h at most); refused credentials (401,
+  status 4) never used again by a scene until they change or a button succeeds.
+- Numbers masked in the logs; the API key and secret never logged nor kept in
+  `/data`.
+- `THIRD_PARTY_NOTICES.md`, shipped in the image with `LICENSE`.
