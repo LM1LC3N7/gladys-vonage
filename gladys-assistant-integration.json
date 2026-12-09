@@ -6,8 +6,8 @@
     "en": "Unofficial: send SMS from your scenes through the Vonage SMS API (ex-Nexmo).",
     "fr": "Non officiel : envoyez des SMS depuis vos scènes avec l'API SMS Vonage (ex-Nexmo)."
   },
-  "version": "0.1.2",
-  "docker_image": "ghcr.io/lm1lc3n7/gladys-vonage:0.1.2",
+  "version": "0.1.3",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-vonage:0.1.3",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-vonage/main/cover.png",
   "categories": ["notifications"],

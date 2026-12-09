@@ -1,6 +1,6 @@
 {
   "name": "gladys-vonage",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Send SMS from Gladys Assistant scenes through the Vonage SMS API (ex-Nexmo). Unofficial.",
   "type": "module",
