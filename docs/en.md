@@ -1,8 +1,10 @@
 # Vonage SMS for Gladys Assistant
 
-**Unofficial**, not affiliated with Vonage. Never tested with a real Vonage account: the API format comes
+**Unofficial.** Never tested with a real Vonage account: the API format comes
 from the public documentation of the Vonage SMS API (ex-Nexmo) and of its Account API (read on
 3 December 2026); the tests run against a fake server built from it.
+
+Vonage and its logo are trademarks of their respective owner. This integration is unofficial and is not affiliated with, endorsed or sponsored by Vonage.
 
 This integration sends SMS from your Gladys scenes through your own [Vonage](https://www.vonage.com/)
 account (the SMS API, `https://rest.nexmo.com/sms/json`). Each SMS is paid from your Vonage credit.

@@ -56,6 +56,7 @@
 - No `countries` (worldwide), so `gladys_version: ">=5.1.0"`.
 - CI: `timeout-minutes: 30` on both jobs of `.github/workflows/ci.yml` (as
   gladys-clicksend).
+- Official logo (rule of Louis 2026-12-05): none. https://www.vonage.com answers with a bot-protection page ("Just a moment..."), so its terms and brand rules are unreadable, and the readable developer portal (https://developer.vonage.com) has no legal page, no brand rules and no owner line. Rules that probably exist but cannot be read: no logo, notice says "their respective owner".
 
 ## To confirm
 
