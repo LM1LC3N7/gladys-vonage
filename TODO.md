@@ -16,6 +16,8 @@
 
 ## Decisions
 
+- Cover: official logo taken from the header of the Vonage developer site (https://developer.vonage.com/_nuxt/vonage-logo.BqMLbflE.svg, read 2026-12-09; main site blocked by Cloudflare, not bypassed; no readable brand rule forbidding it). Owner not readable: mention keeps "their respective owner".
+
 - Version 0.1.0 set by hand (package.json, lock, manifest, `docker_image`)
   when leaving the template.
 - Built on gladys-clicksend 0.1.1 (approved): queue, /data, cap, spare
